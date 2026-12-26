@@ -1,7 +1,7 @@
 class AuthMockService {
   Future<Map<String, dynamic>> login(String email, String password) async {
     await Future.delayed(const Duration(seconds: 1));
-    if (email == "admin@wms.com" && password == "admin123") {
+    if (email == "v" && password == "admin123") {
       return {
         "token": "static_token_123",
         "userId": "1",

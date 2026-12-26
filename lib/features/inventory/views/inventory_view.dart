@@ -22,11 +22,6 @@ class _InventoryViewState extends ConsumerState<InventoryView> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -66,7 +61,7 @@ class _InventoryViewState extends ConsumerState<InventoryView> {
                   icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
                 ),
                 title: const Text(
-                  "Inventory",
+                  "Inventory (FEFO)",
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                 ),
                 centerTitle: false,
@@ -81,14 +76,6 @@ class _InventoryViewState extends ConsumerState<InventoryView> {
                         context.pushNamed(RouteNames.stockTransfer),
                     icon: const Icon(Icons.swap_horiz_rounded),
                     tooltip: "Bin-to-Bin Relocation",
-                  ),
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(Icons.tune_rounded),
-                  ),
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(Icons.sort_by_alpha_rounded),
                   ),
                 ],
               ),
@@ -107,6 +94,21 @@ class _InventoryViewState extends ConsumerState<InventoryView> {
                   ),
                 ),
               ),
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: PersistentHeaderDelegate(
+                  minHeight: 50,
+                  maxHeight: 50,
+                  child: Container(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 5,
+                    ),
+                    child: _buildFilterChips(primaryColor),
+                  ),
+                ),
+              ),
               const SliverToBoxAdapter(child: SizedBox(height: 10)),
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -119,7 +121,7 @@ class _InventoryViewState extends ConsumerState<InventoryView> {
                         child: Center(
                           child: Padding(
                             padding: EdgeInsets.only(top: 100),
-                            child: Text("No items found"),
+                            child: Text("No items found matching FEFO filter"),
                           ),
                         ),
                       )
@@ -195,7 +197,7 @@ class _InventoryViewState extends ConsumerState<InventoryView> {
         onChanged: (value) =>
             ref.read(inventorySearchQueryProvider.notifier).state = value,
         decoration: InputDecoration(
-          hintText: "Search items, SKU, category...",
+          hintText: "Search SKU, Lot #, Bin Location...",
           hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
           prefixIcon: Container(
             margin: const EdgeInsets.all(8),
@@ -212,6 +214,56 @@ class _InventoryViewState extends ConsumerState<InventoryView> {
             vertical: 14,
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChips(Color primaryColor) {
+    final selectedIndex = ref.watch(inventoryFilterIndexProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final filters = ["All Stock", "Expiring Soon", "Expired", "Fresh Stock"];
+
+    return SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: filters.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final isSelected = selectedIndex == index;
+          Color activeColor = primaryColor;
+          if (index == 1) activeColor = Colors.orange;
+          if (index == 2) activeColor = Colors.red;
+          if (index == 3) activeColor = Colors.green;
+
+          return GestureDetector(
+            onTap: () {
+              ref.read(inventoryFilterIndexProvider.notifier).state = index;
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: isSelected ? activeColor : Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSelected
+                      ? activeColor
+                      : (isDark ? Colors.grey.shade800 : Colors.grey.shade300),
+                  width: 1.2,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                filters[index],
+                style: TextStyle(
+                  color: isSelected ? Colors.white : Colors.grey.shade600,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

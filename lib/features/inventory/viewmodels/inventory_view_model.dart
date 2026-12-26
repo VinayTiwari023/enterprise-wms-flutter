@@ -30,7 +30,6 @@ class InventoryState {
 }
 
 /// Notifier-based ViewModel for Inventory management.
-/// Using Notifier to maintain the inventory list in memory while navigating.
 class InventoryViewModel extends Notifier<InventoryState> {
   @override
   InventoryState build() {
@@ -58,8 +57,11 @@ class InventoryViewModel extends Notifier<InventoryState> {
     String sku,
     String name,
     String location,
-    int quantity,
-  ) async {
+    int quantity, {
+    String? lotNumber,
+    DateTime? mfgDate,
+    DateTime? expiryDate,
+  }) async {
     final currentItems = List<InventoryItemModel>.from(state.items);
     final index = currentItems.indexWhere(
       (i) => i.sku == sku && i.location == location,
@@ -76,6 +78,9 @@ class InventoryViewModel extends Notifier<InventoryState> {
         location: existing.location,
         units: existing.units + quantity,
         status: "Available",
+        lotNumber: lotNumber ?? existing.lotNumber,
+        mfgDate: mfgDate ?? existing.mfgDate,
+        expiryDate: expiryDate ?? existing.expiryDate,
       );
       currentItems[index] = updatedItem;
     } else {
@@ -86,6 +91,9 @@ class InventoryViewModel extends Notifier<InventoryState> {
         location: location,
         units: quantity,
         status: "Available",
+        lotNumber: lotNumber,
+        mfgDate: mfgDate,
+        expiryDate: expiryDate,
       );
       currentItems.insert(0, updatedItem);
     }
@@ -103,20 +111,45 @@ final inventoryViewModelProvider =
       return InventoryViewModel();
     });
 
-/// Provider for the search query to isolate search state.
+/// Provider for search query.
 final inventorySearchQueryProvider = StateProvider<String>((ref) => "");
 
-/// Optimized provider for filtered inventory.
-/// This moves the filtering logic out of the build() method and caches the result.
+/// Provider for FEFO Expiry Filter index (0: All, 1: Expiring Soon, 2: Expired, 3: Fresh Stock).
+final inventoryFilterIndexProvider = StateProvider<int>((ref) => 0);
+
+/// Optimized provider for filtered inventory with FEFO sorting.
 final filteredInventoryProvider = Provider<List<InventoryItemModel>>((ref) {
   final query = ref.watch(inventorySearchQueryProvider).toLowerCase();
+  final filterIndex = ref.watch(inventoryFilterIndexProvider);
   final items = ref.watch(inventoryViewModelProvider.select((s) => s.items));
 
-  if (query.isEmpty) return items;
-
-  return items.where((item) {
-    return item.name.toLowerCase().contains(query) ||
+  var result = items.where((item) {
+    bool matchesQuery =
+        query.isEmpty ||
+        item.name.toLowerCase().contains(query) ||
         item.sku.toLowerCase().contains(query) ||
-        item.location.toLowerCase().contains(query);
+        item.location.toLowerCase().contains(query) ||
+        (item.lotNumber?.toLowerCase().contains(query) ?? false);
+
+    bool matchesFilter = true;
+    if (filterIndex == 1) {
+      matchesFilter = item.isNearExpiry;
+    } else if (filterIndex == 2) {
+      matchesFilter = item.isExpired;
+    } else if (filterIndex == 3) {
+      matchesFilter = !item.isExpired && !item.isNearExpiry;
+    }
+
+    return matchesQuery && matchesFilter;
   }).toList();
+
+  // FEFO Sorting: Items closest to expiry date come first!
+  result.sort((a, b) {
+    if (a.expiryDate == null && b.expiryDate == null) return 0;
+    if (a.expiryDate == null) return 1;
+    if (b.expiryDate == null) return -1;
+    return a.expiryDate!.compareTo(b.expiryDate!);
+  });
+
+  return result;
 });

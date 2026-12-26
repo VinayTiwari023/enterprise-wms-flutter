@@ -22,13 +22,16 @@ class InventoryItemModelAdapter extends TypeAdapter<InventoryItemModel> {
       location: fields[2] as String,
       units: fields[3] as int,
       status: fields[4] as String,
+      lotNumber: fields[5] as String?,
+      mfgDate: fields[6] as DateTime?,
+      expiryDate: fields[7] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, InventoryItemModel obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(obj.name)
       ..writeByte(1)
@@ -38,7 +41,13 @@ class InventoryItemModelAdapter extends TypeAdapter<InventoryItemModel> {
       ..writeByte(3)
       ..write(obj.units)
       ..writeByte(4)
-      ..write(obj.status);
+      ..write(obj.status)
+      ..writeByte(5)
+      ..write(obj.lotNumber)
+      ..writeByte(6)
+      ..write(obj.mfgDate)
+      ..writeByte(7)
+      ..write(obj.expiryDate);
   }
 
   @override

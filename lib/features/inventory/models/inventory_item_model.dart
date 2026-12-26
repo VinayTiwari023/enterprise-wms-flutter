@@ -14,6 +14,12 @@ class InventoryItemModel {
   final int units;
   @HiveField(4)
   final String status;
+  @HiveField(5)
+  final String? lotNumber;
+  @HiveField(6)
+  final DateTime? mfgDate;
+  @HiveField(7)
+  final DateTime? expiryDate;
 
   InventoryItemModel({
     required this.name,
@@ -21,7 +27,27 @@ class InventoryItemModel {
     required this.location,
     required this.units,
     required this.status,
+    this.lotNumber,
+    this.mfgDate,
+    this.expiryDate,
   });
+
+  bool get isExpired =>
+      expiryDate != null && expiryDate!.isBefore(DateTime.now());
+
+  bool get isNearExpiry =>
+      expiryDate != null &&
+      !isExpired &&
+      expiryDate!.difference(DateTime.now()).inDays <= 30;
+
+  int? get daysUntilExpiry => expiryDate?.difference(DateTime.now()).inDays;
+
+  String get expiryStatus {
+    if (expiryDate == null) return "Standard Stock";
+    if (isExpired) return "EXPIRED";
+    if (isNearExpiry) return "EXPIRING SOON";
+    return "FRESH STOCK";
+  }
 
   factory InventoryItemModel.fromJson(Map<String, dynamic> json) {
     return InventoryItemModel(
@@ -30,6 +56,11 @@ class InventoryItemModel {
       location: json['location'] ?? '',
       units: json['units'] ?? 0,
       status: json['status'] ?? '',
+      lotNumber: json['lotNumber'],
+      mfgDate: json['mfgDate'] != null ? DateTime.parse(json['mfgDate']) : null,
+      expiryDate: json['expiryDate'] != null
+          ? DateTime.parse(json['expiryDate'])
+          : null,
     );
   }
 
@@ -40,6 +71,9 @@ class InventoryItemModel {
       'location': location,
       'units': units,
       'status': status,
+      'lotNumber': lotNumber,
+      'mfgDate': mfgDate?.toIso8601String(),
+      'expiryDate': expiryDate?.toIso8601String(),
     };
   }
 }
